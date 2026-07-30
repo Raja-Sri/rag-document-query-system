@@ -1,0 +1,35 @@
+# Virtual Environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment Variables
+.env
+
+# VS Code
+.vscode/
+
+# Chroma Vector Store
+Vector_Store/
+
+# Uploaded Documents
+Data/Documents/*
+!Data/Documents/.gitkeep
+
+# Query History
+Data/Queries/queries.json
+
+# Logs
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Python cache
+.pytest_cache/
+.mypy_cache/

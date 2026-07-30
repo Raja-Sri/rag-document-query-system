@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RAG Document Query</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script>
+        function showQuery() {
+            document.getElementById("landing").style.display = "none";
+            document.getElementById("query").style.display = "block";
+        }
+
+        function showLanding() {
+            document.getElementById("query").style.display = "none";
+            document.getElementById("landing").style.display = "flex";
+        }
+
+        function updateFileName(input) {
+            const fileNameSpan = document.getElementById("file-name");
+            fileNameSpan.innerText = input.files.length
+                ? input.files[0].name
+                : "No file chosen";
+        }
+
+        const states = [
+            {
+                text: "Reading your document like a detective...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <rect x="25" y="20" width="50" height="60"
+                          fill="none" stroke="#93c5fd" stroke-width="2"/>
+                    <line x1="35" y1="35" x2="65" y2="35"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="35" y1="45" x2="65" y2="45"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="35" y1="55" x2="55" y2="55"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="30" y1="30" x2="70" y2="30"
+                          stroke="#93c5fd" stroke-width="2">
+                        <animate attributeName="y1"
+                                 values="30;70;30"
+                                 dur="1.5s"
+                                 repeatCount="indefinite"/>
+                        <animate attributeName="y2"
+                                 values="30;70;30"
+                                 dur="1.5s"
+                                 repeatCount="indefinite"/>
+                    </line>
+                </svg>`
+            },
+            {
+                text: "Breaking things down — good conversations start small...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <rect x="30" y="35" width="40" height="30"
+                          fill="none" stroke="#93c5fd"/>
+                    <rect x="20" y="30" width="15" height="15"
+                          fill="none" stroke="#93c5fd" opacity="0.6">
+                        <animate attributeName="x"
+                                 values="30;15;30"
+                                 dur="1.2s"
+                                 repeatCount="indefinite"/>
+                    </rect>
+                    <rect x="65" y="30" width="15" height="15"
+                          fill="none" stroke="#93c5fd" opacity="0.6">
+                        <animate attributeName="x"
+                                 values="55;75;55"
+                                 dur="1.2s"
+                                 repeatCount="indefinite"/>
+                    </rect>
+                </svg>`
+            },
+            {
+                text: "Finding patterns... I have a thing for meaning...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <circle cx="30" cy="50" r="4" fill="#93c5fd"/>
+                    <circle cx="50" cy="30" r="4" fill="#93c5fd"/>
+                    <circle cx="70" cy="50" r="4" fill="#93c5fd"/>
+                    <circle cx="50" cy="70" r="4" fill="#93c5fd"/>
+                    <line x1="30" y1="50" x2="50" y2="30"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="50" y1="30" x2="70" y2="50"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="70" y1="50" x2="50" y2="70"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <line x1="50" y1="70" x2="30" y2="50"
+                          stroke="#93c5fd" opacity="0.5"/>
+                    <circle cx="50" cy="50" r="5"
+                            stroke="#93c5fd" fill="none">
+                        <animate attributeName="r"
+                                 values="5;18;5"
+                                 dur="1.2s"
+                                 repeatCount="indefinite"/>
+                    </circle>
+                </svg>`
+            },
+            {
+                text: "Connecting the dots behind the scenes...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="18"
+                            stroke="#93c5fd" fill="none" opacity="0.4"/>
+                    <line x1="50" y1="50" x2="50" y2="32"
+                          stroke="#93c5fd">
+                        <animateTransform
+                            attributeName="transform"
+                            type="rotate"
+                            from="0 50 50"
+                            to="360 50 50"
+                            dur="2s"
+                            repeatCount="indefinite"/>
+                    </line>
+                    <circle cx="65" cy="45" r="3" fill="#93c5fd"/>
+                    <circle cx="40" cy="60" r="3" fill="#93c5fd"/>
+                </svg>`
+            },
+            {
+                text: "Searching for what really clicks...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <rect x="30" y="60" width="8" height="10"
+                          fill="#93c5fd">
+                        <animate attributeName="height"
+                                 values="10;25;10"
+                                 dur="1s"
+                                 repeatCount="indefinite"/>
+                    </rect>
+                    <rect x="46" y="60" width="8" height="20"
+                          fill="#93c5fd"/>
+                    <rect x="62" y="60" width="8" height="30"
+                          fill="#93c5fd"/>
+                </svg>`
+            },
+            {
+                text: "Crafting a confident answer just for you...",
+                svg: `
+                <svg viewBox="0 0 100 100">
+                    <path d="M30 55 L45 70 L70 40"
+                          stroke="#93c5fd"
+                          fill="none"
+                          stroke-width="3"
+                          stroke-dasharray="40"
+                          stroke-dashoffset="40">
+                        <animate attributeName="stroke-dashoffset"
+                                 from="40" to="0"
+                                 dur="1s"
+                                 repeatCount="indefinite"/>
+                    </path>
+                </svg>`
+            }
+        ];
+
+        let loaderInterval = null;
+
+        function startLoading() {
+            const placeholder = document.querySelector(".answer-placeholder");
+            const answerBox = document.getElementById("answer-box");
+            const box = document.getElementById("rag-loader");
+            const icon = document.getElementById("loader-icon");
+            const text = document.getElementById("loader-text");
+            const loader = document.getElementById("rag-loader");
+            if (placeholder) placeholder.style.display = "none";if (answerBox) answerBox.style.display = "none";
+            loader.style.display = "flex";
+            box.style.display = "flex";
+            let i = 0;
+            icon.innerHTML = states[i].svg;
+            text.innerText = states[i].text;
+            loaderInterval = setInterval(async () => {
+                await Promise.all([
+                    icon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished,
+                    text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished
+                ]);
+                i = (i + 1) % states.length;
+                icon.innerHTML = states[i].svg;
+                text.innerText = states[i].text;
+                icon.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "forwards" });
+                text.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "forwards" });
+            }, 2200);
+        }
+        window.onload = function () {
+            const placeholder = document.querySelector(".answer-placeholder");
+            const loader = document.getElementById("rag-loader");
+            const answerBox = document.getElementById("answer-box");
+            if (loaderInterval) clearInterval(loaderInterval);
+            if (loader) loader.style.display = "none";
+            if (document.body.dataset.hasAnswer === "true") {
+                showQuery();
+                if (placeholder) placeholder.style.display = "none";
+                if (answerBox) answerBox.style.display = "block";
+            } else {
+                showLanding();
+                if (placeholder) placeholder.style.display = "flex";
+                if (answerBox) answerBox.style.display = "none";
+            }
+        };
+
+        function toggleSources() {
+            const list = document.getElementById("sources-list");
+            const btn = event.target;
+            const show = list.style.display === "none";
+            list.style.display = show ? "block" : "none";
+            btn.innerText = show ? "Hide Sources" : "Show Sources";
+        }
+    </script>
+</head>
+
+<body data-has-answer="{{ 'true' if answer is not none else 'false' }}">
+    <section id="landing" class="landing">
+        <h1>RAG Document Query</h1>
+        <p>Retrieval-Augmented Question Answering<br>with Confidence Control</p>
+        <button class="enter-btn" onclick="showQuery()">Enter System →</button>
+    </section>
+
+    <!-- MAIN -->
+    <section id="query" style="display:none;">
+        <header class="top-bar">
+            <span class="logo">RAG Document Query</span>
+            <button class="link-btn" onclick="showLanding()">Home</button>
+        </header>
+
+        <main class="page">
+            <div class="card-grid">
+                <!-- QUERY CARD -->
+                <section class="panel query-card">
+                    <form method="POST" enctype="multipart/form-data" onsubmit="startLoading();">
+                        <div class="field">
+                            <label>Upload document</label>
+                            <label class="file-btn">
+                                Choose file
+                                <input type="file" name="pdf" accept=".pdf,.docx,.txt" onchange="updateFileName(this)">
+                            </label>
+                            <span id="file-name" class="file-name">
+                                {{ current_pdf or "No file chosen" }}
+                            </span>
+                        </div>
+
+                        <div class="field">
+                            <label>Your question</label>
+                            <textarea name="query" required>{{ current_query or "" }}</textarea>
+                        </div>
+
+                        <div class="ask-btn-wrapper">
+                            <button class="ask-btn">Ask</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ANSWER CARD -->
+                <section class="panel answer-card">
+                    <div class="answer-placeholder">Your answer will appear here
+                    </div>
+                    <div id="rag-loader" class="loader-wrap">
+                        <div id="loader-icon"></div>
+                        <p id="loader-text"></p>
+                    </div>
+                    {% if answer %}
+                    <div class="answer-box" id="answer-box">
+                        <h3>Answer</h3>
+                        <p>{{ answer }}</p>
+                        {% if sources and sources|length > 0 %}
+                        <button class="link-btn" onclick="toggleSources()">Show Sources</button>
+                        <ul id="sources-list" style="display:none;">
+                            {% for s in sources %}
+                                <li>
+                                    <strong>{{ s.pdf }}</strong>
+                                    {% if s.page != "N/A" %}
+                                        (Page {{ s.page }})
+                                    {% endif %}
+                                    — score {{ s.score }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p style="color:#777; font-size:0.9em; margin-top:8px;">
+                            No highly relevant documents were found for this answer.
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </section>
+            </div>
+        </main>
+    </section>
+</body>
+</html>
